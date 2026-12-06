@@ -19,13 +19,11 @@ import {
   exercisePracticeChatText,
   exerciseVoiceFollowupText,
 } from "@/lib/exercise-result-payload";
-import { TIER_RANK } from "@/lib/constants";
 import { useVocalAnalyzer } from "@/hooks/useVocalAnalyzer";
 import { usePracticeHeartbeat } from "@/hooks/usePracticeHeartbeat";
 import { EXERCISE_ATTEMPT_MAX_SEC } from "@/lib/vocal-exercise";
 import { describeNote } from "@/lib/pitch";
 import type { Exercise } from "@/types";
-import Link from "next/link";
 import ExerciseAudioPlayer from "@/components/exercises/ExerciseAudioPlayer";
 import {
   forceIosSpeakerRoute,
@@ -42,10 +40,13 @@ const sleep = (milliseconds: number) =>
 
 export default function VocalExercisePractice({
   exercise,
+  canSend = true,
 }: {
   exercise: Exercise;
+  /** Chat access for "send to teacher" (ai_tool_access.chat), not a tier. */
+  canSend?: boolean;
 }) {
-  const { user, profile, refreshProfile, tier, isAdmin } = useAuth();
+  const { user, profile, refreshProfile, isAdmin } = useAuth();
   const analyzer = useVocalAnalyzer();
   const audioRef = useRef<HTMLAudioElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -69,9 +70,6 @@ export default function VocalExercisePractice({
     "exercise",
     (stage === "live" || stage === "recording") && !isAdmin
   );
-
-  const canSend =
-    isAdmin || TIER_RANK[tier] >= TIER_RANK.standard;
 
   const stopListening = analyzer.stopListening;
 
@@ -274,7 +272,7 @@ export default function VocalExercisePractice({
   const share = async () => {
     if (!take || sharing || !user) return;
     if (!canSend) {
-      setError("Отправка преподавателю доступна с подписки Standart.");
+      setError("Отправка преподавателю сейчас недоступна.");
       return;
     }
     setSharing(true);
@@ -515,12 +513,9 @@ export default function VocalExercisePractice({
                 {sharing ? "Отправляем…" : "Отправить преподавателю"}
               </Button>
             ) : (
-              <Link
-                href="/dashboard/student/subscription"
-                className="block rounded-xl bg-studio-accent/15 px-4 py-3 text-center text-sm text-studio-accent-light ring-1 ring-studio-accent/30"
-              >
-                Отправка в чат — с подписки Standart
-              </Link>
+              <p className="rounded-xl bg-studio-card px-4 py-3 text-center text-sm text-studio-muted ring-1 ring-studio-border">
+                Отправка в чат сейчас закрыта преподавателем
+              </p>
             )}
             <button
               type="button"

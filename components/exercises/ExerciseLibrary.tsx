@@ -127,6 +127,13 @@ export default function ExerciseLibrary() {
     cabinetAccess
   );
 
+  const hasChatAccess = canAccessCabinetFeature(
+    "chat",
+    tier,
+    isAdmin,
+    cabinetAccess
+  );
+
   useEffect(() => {
     let mounted = true;
 
@@ -143,9 +150,12 @@ export default function ExerciseLibrary() {
       const resolvedExercises = await Promise.all(
         (exerciseResult.data ?? []).map(async (exercise) => {
           if (!exercise.storage_path) return exercise;
-          const { data: signed } = await supabase.storage
+          const { data: signed, error: signError } = await supabase.storage
             .from("exercise-media")
             .createSignedUrl(exercise.storage_path, 60 * 60);
+          if (signError) {
+            console.error("[uvs:exercises] signed url failed", signError.message);
+          }
           return {
             ...exercise,
             media_url: rewriteSupabaseAssetUrl(signed?.signedUrl ?? ""),
@@ -242,8 +252,15 @@ export default function ExerciseLibrary() {
                 title={exercise.title}
               />
               {exercise.media_url ? (
-                <VocalExercisePractice exercise={exercise} />
-              ) : null}
+                <VocalExercisePractice
+                  exercise={exercise}
+                  canSend={hasChatAccess}
+                />
+              ) : (
+                <p className="mt-2 text-xs text-amber-300">
+                  Не удалось загрузить аудио. Обновите страницу или попробуйте позже.
+                </p>
+              )}
             </div>
             );
           })}
