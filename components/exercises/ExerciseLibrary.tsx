@@ -240,7 +240,7 @@ export default function ExerciseLibrary() {
         <div className="grid w-full min-w-0 gap-4">
           {audioExercises.map((exercise) => {
             return (
-            <div id={`exercise-${exercise.id}`} key={exercise.id} className="min-w-0 w-full">
+            <div id={`exercise-${exercise.id}`} key={exercise.id} className="min-w-0 w-full scroll-mt-20">
               <div className="mb-2">
                 <h3 className="font-medium">{straightDashNodes(exercise.title)}</h3>
                 <p className="text-xs text-studio-muted">
