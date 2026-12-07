@@ -23,6 +23,8 @@ import {
 } from "@/lib/file-accept";
 import { adminStudentName } from "@/lib/admin-student-name";
 import { supabase } from "@/lib/supabase";
+import { rewriteSupabaseAssetUrl } from "@/lib/supabase-origin";
+import ExerciseAudioPlayer from "@/components/exercises/ExerciseAudioPlayer";
 import { CAT_LEVEL_LABELS, CAT_LEVEL_OPTIONS } from "@/lib/cat-levels";
 import type {
   AppSubscriptionTier,
@@ -144,6 +146,7 @@ export default function ContentManager() {
   const [selectedFolders, setSelectedFolders] = useState<string[]>([]);
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
   const [file, setFile] = useState<File | null>(null);
+  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -196,6 +199,30 @@ export default function ContentManager() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let mounted = true;
+    const audio = items.filter(
+      (item) => item.type === "audio" && item.storage_path
+    );
+    if (audio.length === 0) return;
+    void Promise.all(
+      audio.map(async (item) => {
+        const { data, error: signError } = await supabase.storage
+          .from("exercise-media")
+          .createSignedUrl(item.storage_path as string, 60 * 60);
+        if (signError) {
+          console.error("[uvs:admin-content] signed url failed", signError.message);
+        }
+        return [item.id, rewriteSupabaseAssetUrl(data?.signedUrl ?? "")] as const;
+      })
+    ).then((pairs) => {
+      if (mounted) setAudioUrls(Object.fromEntries(pairs));
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [items]);
 
   const openCreate = () => {
     setEditing(null);
@@ -410,6 +437,22 @@ export default function ContentManager() {
               <p className="mt-1 line-clamp-2 text-xs text-studio-muted">
                 {item.description || "Без описания"}
               </p>
+              {item.type === "audio" && item.storage_path ? (
+                <div className="mt-3">
+                  {audioUrls[item.id] ? (
+                    <ExerciseAudioPlayer
+                      src={audioUrls[item.id]}
+                      title={item.title}
+                    />
+                  ) : item.id in audioUrls ? (
+                    <p className="text-xs text-amber-300">
+                      Не удалось загрузить аудио. Обновите страницу.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-studio-muted">Загружаем аудио…</p>
+                  )}
+                </div>
+              ) : null}
               <p className="mt-3 text-[10px] uppercase tracking-wide text-studio-accent">
                 {formatAppTier(item.min_tier_required)} ·{" "}
                 {straightDashNodes(CAT_LEVEL_LABELS[item.min_cat_level])}{" "}
