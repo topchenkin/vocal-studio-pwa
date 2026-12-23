@@ -239,7 +239,8 @@ export default function SubscriptionCabinet() {
                   {profile.debt_amount.toLocaleString("ru-RU")} ₽
                 </p>
                 <p className="mt-1 text-xs text-red-300/70">
-                  Погасите задолженность целиком через СБП.
+                  Эта оплата закрывает уже проведённые занятия и не добавляет
+                  новые уроки. Новый пакет — кнопкой «Оплатить абонемент».
                 </p>
               </div>
             </div>
